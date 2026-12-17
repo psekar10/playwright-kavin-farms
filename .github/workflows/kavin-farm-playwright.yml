@@ -1,1 +1,143 @@
+# CMMT 1 - Name displayed in the GitHub Actions tab.
+name: Kavin Farms Playwright Automation
 
+# CMMT 2 - Display the selected suite in the execution history.
+run-name: Kavin Farms - ${{ inputs.test_suite }} - ${{ github.actor }}
+
+# CMMT 3 - Allow manual execution from the GitHub screen.
+on:
+  workflow_dispatch:
+
+    # CMMT 4 - Create a dropdown for selecting a test suite.
+    inputs:
+      test_suite:
+        description: 'Select the test suite to execute'
+        required: true
+        default: 'Smoke'
+        type: choice
+        options:
+          - Smoke
+          - Negative
+          - Smoke-and-Negative
+          - Regression
+          - Homepage
+          - Gallery
+          - Navigation
+          - URL-Validation
+          - Reliability
+          - Performance
+          - Responsive
+
+# CMMT 5 - Give the pipeline read access to repository contents.
+permissions:
+  contents: read
+
+# CMMT 6 - Define the automation execution job.
+jobs:
+  playwright-tests:
+
+    name: Execute Playwright Tests
+
+    # CMMT 7 - Use a GitHub-hosted Linux machine.
+    runs-on: ubuntu-latest
+
+    # CMMT 8 - Stop the job if execution exceeds 30 minutes.
+    timeout-minutes: 30
+
+    steps:
+
+      # CMMT 9 - Download the repository into the runner.
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      # CMMT 10 - Install Node.js.
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      # CMMT 11 - Install dependencies from package-lock.json.
+      - name: Install Dependencies
+        run: npm ci
+
+      # CMMT 12 - Install Playwright browsers and system libraries.
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps
+
+      # CMMT 13 - Display the selected test suite.
+      - name: Display Selected Test Suite
+        env:
+          SUITE: ${{ inputs.test_suite }}
+        run: echo "Selected suite is $SUITE"
+
+      # CMMT 14 - Convert the dropdown selection into a test tag.
+      - name: Execute Selected Playwright Tests
+        env:
+          SUITE: ${{ inputs.test_suite }}
+          CI: true
+        run: |
+          case "$SUITE" in
+            Smoke)
+              FILTER="@smoke"
+              ;;
+            Negative)
+              FILTER="@negative"
+              ;;
+            Smoke-and-Negative)
+              FILTER="@smoke|@negative"
+              ;;
+            Regression)
+              FILTER="@regression"
+              ;;
+            Homepage)
+              FILTER="@homepage"
+              ;;
+            Gallery)
+              FILTER="@gallery"
+              ;;
+            Navigation)
+              FILTER="@navigation"
+              ;;
+            URL-Validation)
+              FILTER="@url"
+              ;;
+            Reliability)
+              FILTER="@reliability"
+              ;;
+            Performance)
+              FILTER="@performance"
+              ;;
+            Responsive)
+              FILTER="@responsive"
+              ;;
+            *)
+              echo "Invalid test suite"
+              exit 1
+              ;;
+          esac
+
+          # CMMT 15 - Execute tests using the Kavin Farms configuration.
+          npx playwright test \
+            --config="Kavin farm/playwright.config.js" \
+            --grep "$FILTER"
+
+      # CMMT 16 - Upload the HTML report even when tests fail.
+      - name: Upload Playwright HTML Report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v5
+        with:
+          name: playwright-report-${{ inputs.test_suite }}-${{ github.run_number }}
+          path: Kavin farm/reports/html-report/
+          retention-days: 30
+          if-no-files-found: warn
+
+      # CMMT 17 - Upload diagnostic files when execution fails.
+      - name: Upload Failure Evidence
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: failure-evidence-${{ github.run_number }}
+          path: Kavin farm/reports/test-results/
+          retention-days: 14
+          if-no-files-found: ignore
