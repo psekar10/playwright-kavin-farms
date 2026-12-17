@@ -1,0 +1,12 @@
+# The workspace contains unrelated projects. Track only the farm suite.
+/*
+!/.gitignore
+!/package.json
+!/package-lock.json
+!/Kavin farm/
+/Kavin farm/archive/
+/Kavin farm/gallery-mcp.png
+node_modules/
+test-results/
+playwright-report/
+.env*
